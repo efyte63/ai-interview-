@@ -19,7 +19,8 @@ app.use(
       const allowedOrigins = [
         "http://localhost:5173",
         "https://ai-interview-linksaver.vercel.app",
-        "https://ai-interview-ten-gamma.vercel.app/",
+        "https://ai-interview-ten-gamma.vercel.app",
+        " https://ai-interview-s9rr.onrender.com",
       ];
 
       // Allow your Vercel project preview deployments
