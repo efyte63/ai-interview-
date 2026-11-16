@@ -57,9 +57,7 @@ export async function interviewsession(req, res) {
   // The frontend sends the SDP as the body (text), so req.body is a string.
   // The role arrives in a header, not in req.body.
   const role = req.headers["x-interview-role"] || "general";
-
-  const interviewid = crypto.randomUUID();
-
+  const interviewid = crypto.randomUUID()
   try {
     await InterviewModel.create({
       userid: userid,

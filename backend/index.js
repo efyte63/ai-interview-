@@ -12,18 +12,17 @@ dotenv.config();
 
 export const app = express();
 
-// Middleware
+// Allowed frontend origins
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://ai-interview-linksaver.vercel.app",
+  "https://ai-interview-ten-gamma.vercel.app",
+];
+
+// CORS configuration
 app.use(
   cors({
     origin: (origin, callback) => {
-      const allowedOrigins = [
-        "http://localhost:5173",
-        "https://ai-interview-linksaver.vercel.app",
-        "https://ai-interview-ten-gamma.vercel.app",
-        " https://ai-interview-s9rr.onrender.com",
-      ];
-
-      // Allow your Vercel project preview deployments
       const isVercelPreview =
         /^https:\/\/ai-interview-[a-z0-9-]+-linksaver\.vercel\.app$/.test(
           origin || "",
@@ -32,22 +31,28 @@ app.use(
       if (!origin || allowedOrigins.includes(origin) || isVercelPreview) {
         callback(null, true);
       } else {
-        callback(new Error("Not allowed by CORS"));
+        callback(new Error("Not allowed by CORS: " + origin));
       }
     },
+
     credentials: true,
+
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allowedHeaders: ["Content-Type", "Authorization"],
+
+    // IMPORTANT: Allow the custom header
+    allowedHeaders: ["Content-Type", "Authorization", "X-Interview-Role"],
   }),
 );
 
-app.use(express.json());
-
+// Parse SDP before JSON
 app.use(
   express.text({
     type: ["application/sdp", "text/plain"],
   }),
 );
+
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 // DNS configuration
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
