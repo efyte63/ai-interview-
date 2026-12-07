@@ -7,7 +7,9 @@ const Login = () => {
   const navigate = useNavigate();
 
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [password, setPassword] = useState(""); 
+  const [bool, setbool] = useState(false);
+  
 
   const loginUser = async (loginEmail, loginPassword) => {
     try {
@@ -35,6 +37,7 @@ const Login = () => {
   };
 
   const handleGuestLogin = async () => {
+    setbool(true);
     await loginUser("new@gmail.com", "123456");
   };
 
@@ -107,7 +110,6 @@ const Login = () => {
                 className="w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition-all placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
               />
             </div>
-
             <div>
               <label className="animate-text mb-2 block text-sm font-medium text-gray-700 lg:text-[25px]">
                 Password
@@ -122,7 +124,6 @@ const Login = () => {
                 className="w-full rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-800 outline-none transition-all placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10"
               />
             </div>
-
             {/* NORMAL LOGIN */}
             <button
               type="submit"
@@ -130,15 +131,25 @@ const Login = () => {
             >
               Sign In
             </button>
-
             {/* GUEST LOGIN */}
-            <button
-              type="button"
-              onClick={handleGuestLogin}
-              className="w-full rounded-lg border border-gray-300 bg-white py-3 text-sm font-semibold text-gray-800 transition-all duration-200 hover:bg-gray-100 active:scale-[0.98]"
-            >
-              Login as Guest
-            </button>
+            {bool ? (
+              <button
+                type="button"
+                disabled={true}
+                onClick={handleGuestLogin}
+                className="w-full rounded-lg border border-gray-300 bg-white py-3 text-sm font-semibold text-gray-800 transition-all duration-200 hover:bg-gray-100 active:scale-[0.98]"
+              >
+                In Process
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleGuestLogin}
+                className="w-full rounded-lg border border-gray-300 bg-white py-3 text-sm font-semibold text-gray-800 transition-all duration-200 hover:bg-gray-100 active:scale-[0.98]"
+              >
+                Login as Guest
+              </button>
+            )}
           </form>
 
           <p className="mt-6 text-center text-sm text-gray-500">
