@@ -139,7 +139,7 @@ const Login = () => {
                 onClick={handleGuestLogin}
                 className="w-full rounded-lg border border-gray-300 bg-white py-3 text-sm font-semibold text-gray-800 transition-all duration-200 hover:bg-gray-100 active:scale-[0.98]"
               >
-                In Process
+                ... In Process
               </button>
             ) : (
               <button
