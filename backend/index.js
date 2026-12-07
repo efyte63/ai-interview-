@@ -65,7 +65,7 @@ app.use("/start", InterviweRoutes);
 // Health check
 app.get("/", (req, res) => {
   res.status(200).json({
-    message: "AI Interview Backend is running",
+    message: "AI-Interview Backend is running",
   });
 });
 
