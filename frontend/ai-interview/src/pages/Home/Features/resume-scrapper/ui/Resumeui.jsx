@@ -4,7 +4,7 @@ const Resumeui = () => {
   const { Link, handlesubmit, setLink } = useResumeSchapperhooks();
 
   return (
-    <div className="flex h-full min-w-0 flex-col rounded-2xl border border-white/10 bg-[#111827] p-6 shadow-xl transition-all duration-300 hover:border-blue-500/30 sm:p-8">
+    <div className="flex h-full min-w-0 flex-col rounded-2xl border border-white/10 bg-[#09090B] p-6 shadow-xl transition-all duration-300 hover:border-blue-500/30 sm:p-8">
       {/* Header */}
       <div className="mb-8">
         <div className="mb-5 flex items-center gap-4">
