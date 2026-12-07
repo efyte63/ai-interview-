@@ -35,9 +35,6 @@ const Login = () => {
   };
 
   const handleGuestLogin = async () => {
-    setEmail("new@gmail.com");
-    setPassword("123456");
-
     await loginUser("new@gmail.com", "123456");
   };
 
