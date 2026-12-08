@@ -1,4 +1,3 @@
-
 import { useRef, useEffect, useState } from "react";
 import api from "../../axios.js";
 
@@ -7,6 +6,7 @@ import api from "../../axios.js";
 // ---------------------------------------------------------------------------
 
 const TRANSCRIPTION_LANGUAGE = "en";
+const MAX_SECONDS = 10 * 60; // interview auto-stops after 10 minutes
 
 const buildSessionConfig = (role) => ({
   type: "session.update",
@@ -49,12 +49,36 @@ const Interview = () => {
 
   const [role, setRole] = useState("");
   const [start, setStart] = useState(false);
+  const [ended, setEnded] = useState(false);
+  const [timeLeft, setTimeLeft] = useState(MAX_SECONDS);
   const [interviewid, setInterviewid] = useState("");
   const [status, setStatus] = useState("Not started");
   const [transcript, setTranscript] = useState([]);
 
   const interviewIdRef = useRef("");
   const processedItems = useRef(new Set());
+
+  // Stops everything: flipping `start` to false runs the effect cleanup below,
+  // which stops the mic and closes the WebRTC connection.
+  const stopInterview = () => {
+    setStart(false);
+    setEnded(true);
+  };
+
+  // -------------------------------------------------------------------------
+  // 10 MINUTE TIMER
+  // -------------------------------------------------------------------------
+
+  useEffect(() => {
+    if (!start) return;
+
+    const id = setInterval(() => setTimeLeft((t) => t - 1), 1000);
+    return () => clearInterval(id);
+  }, [start]);
+
+  useEffect(() => {
+    if (start && timeLeft <= 0) stopInterview();
+  }, [timeLeft, start]);
 
   // -------------------------------------------------------------------------
   // WEBRTC + OPENAI REALTIME LOGIC
@@ -111,8 +135,7 @@ const Interview = () => {
             }
 
             if (
-              data.type ===
-              "conversation.item.input_audio_transcription.delta"
+              data.type === "conversation.item.input_audio_transcription.delta"
             ) {
               console.log("Candidate speaking:", data.delta);
             }
@@ -140,9 +163,7 @@ const Interview = () => {
 
               console.log("Candidate said:", text);
               console.log("Audio item ID:", itemId);
-
-              const currentInterviewId = interviewIdRef.current;
-              console.log("Interview ID:", currentInterviewId);
+              console.log("Interview ID:", interviewIdRef.current);
 
               setTranscript((prev) => [...prev, text]);
 
@@ -150,8 +171,7 @@ const Interview = () => {
             }
 
             if (
-              data.type ===
-              "conversation.item.input_audio_transcription.failed"
+              data.type === "conversation.item.input_audio_transcription.failed"
             ) {
               console.error("Transcription failed:", data.error);
             }
@@ -203,11 +223,8 @@ const Interview = () => {
         let outgoingTrack = ms.getAudioTracks()[0];
 
         try {
-          audioCtx = new (window.AudioContext ||
-            window.webkitAudioContext)();
-
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
           await audioCtx.resume();
-
           const source = audioCtx.createMediaStreamSource(ms);
 
           const highpass = audioCtx.createBiquadFilter();
@@ -235,10 +252,7 @@ const Interview = () => {
 
           outgoingTrack = destination.stream.getAudioTracks()[0];
         } catch (filterError) {
-          console.warn(
-            "Audio filter unavailable, using raw mic:",
-            filterError
-          );
+          console.warn("Audio filter unavailable, using raw mic:", filterError);
 
           outgoingTrack = ms.getAudioTracks()[0];
         }
@@ -268,17 +282,13 @@ const Interview = () => {
         // Backend request using common Axios instance
         // -------------------------------------------------------------------
 
-        const sdpResponse = await api.post(
-          "/start/session",
-          offer.sdp,
-          {
-            headers: {
-              "Content-Type": "application/sdp",
-              Authorization: `Bearer ${token}`,
-              "X-Interview-Role": role,
-            },
-          }
-        );
+        const sdpResponse = await api.post("/start/session", offer.sdp, {
+          headers: {
+            "Content-Type": "application/sdp",
+            Authorization: `Bearer ${token}`,
+            "X-Interview-Role": role,
+          },
+        });
 
         const result = sdpResponse.data;
 
@@ -309,7 +319,7 @@ const Interview = () => {
 
     startConnection();
 
-    // Cleanup
+    // Cleanup: runs when the interview stops (button or timer)
     return () => {
       cancelled = true;
 
@@ -353,6 +363,43 @@ const Interview = () => {
       : isListening
         ? "text-blue-400"
         : "text-yellow-400";
+
+  const minutes = String(Math.floor(Math.max(timeLeft, 0) / 60)).padStart(
+    2,
+    "0",
+  );
+  const seconds = String(Math.max(timeLeft, 0) % 60).padStart(2, "0");
+
+  // -------------------------------------------------------------------------
+  // ENDED SCREEN
+  // -------------------------------------------------------------------------
+
+  if (ended) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#080d19] px-5 text-white">
+        <div className="max-w-md rounded-3xl border border-white/10 bg-[#111827] p-10 text-center">
+          <h2 className="text-2xl font-bold">Interview finished</h2>
+
+          <p className="mt-3 text-sm text-slate-400">Thanks for practicing!</p>
+
+          <button
+            onClick={() => {
+              setEnded(false);
+              setTranscript([]);
+              setInterviewid("");
+              setStatus("Not started");
+              setTimeLeft(MAX_SECONDS);
+              interviewIdRef.current = "";
+              processedItems.current.clear();
+            }}
+            className="mt-6 rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold"
+          >
+            Start a new interview
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // -------------------------------------------------------------------------
   // INITIAL SCREEN
@@ -413,7 +460,7 @@ const Interview = () => {
               <p className="text-sm leading-6 text-slate-400">
                 For the best audio experience, use headphones with a microphone
                 and sit in a quiet room. Make sure your browser has microphone
-                permission enabled.
+                permission enabled. The interview lasts up to 10 minutes.
               </p>
             </div>
 
@@ -423,6 +470,7 @@ const Interview = () => {
                 e.preventDefault();
 
                 if (role.trim()) {
+                  setTimeLeft(MAX_SECONDS);
                   setStart(true);
                 }
               }}
@@ -488,15 +536,32 @@ const Interview = () => {
             <span className="text-blue-500">.</span>
           </h1>
 
-          {/* Connection Status */}
-          <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2">
+          {/* Timer, Connection Status, Stop Button */}
+          <div className="flex items-center gap-3">
             <span
-              className={`h-2.5 w-2.5 animate-pulse rounded-full ${statusColor}`}
-            />
-
-            <span className={`text-xs font-medium ${statusTextColor}`}>
-              {status}
+              className={`font-mono text-sm ${
+                timeLeft <= 60 ? "text-red-400" : "text-slate-300"
+              }`}
+            >
+              {minutes}:{seconds}
             </span>
+
+            <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2">
+              <span
+                className={`h-2.5 w-2.5 animate-pulse rounded-full ${statusColor}`}
+              />
+
+              <span className={`text-xs font-medium ${statusTextColor}`}>
+                {status}
+              </span>
+            </div>
+
+            <button
+              onClick={stopInterview}
+              className="rounded-full bg-red-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-red-500"
+            >
+              Stop Interview
+            </button>
           </div>
         </div>
       </nav>
@@ -643,9 +708,7 @@ const Interview = () => {
                           Your Response
                         </span>
 
-                        <span className="text-xs text-slate-600">
-                          #{i + 1}
-                        </span>
+                        <span className="text-xs text-slate-600">#{i + 1}</span>
                       </div>
 
                       <p className="whitespace-pre-wrap text-sm leading-7 text-slate-300">
